@@ -160,7 +160,9 @@ def _read_app_meta(app_path: Path) -> dict[str, Any]:
         try:
             st = app_path.stat()
             parent_w = os.access(app_path.parent, os.W_OK)
-            can_trash = bool(parent_w and (st.st_uid == os.getuid() or os.access(app_path, os.W_OK)))
+            uid_fn = getattr(os, "getuid", None)
+            owner_ok = (st.st_uid == uid_fn()) if uid_fn is not None else os.access(app_path, os.W_OK)
+            can_trash = bool(parent_w and (owner_ok or os.access(app_path, os.W_OK)))
         except OSError:
             can_trash = False
 
@@ -230,7 +232,8 @@ def get_storage_overview(
             return cached
 
     home = (base_home or Path.home()).resolve()
-    usage = shutil.disk_usage(str(home if base_home else Path("/")))
+    disk_target = str(home if base_home else (Path(home.anchor) if home.anchor else Path("/")))
+    usage = shutil.disk_usage(disk_target)
     used_pct = round((usage.used / usage.total) * 100, 1) if usage.total else 0.0
 
     user_targets = [

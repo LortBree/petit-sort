@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="petitsort-token" content="__PETITSORT_TOKEN__" />
+  <title>Petit Sort</title>
+  <link rel="stylesheet" href="/style.css?v=9" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-left">
+          <div class="planet-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+              <defs>
+                <linearGradient id="petitLogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" class="logo-stop-1"/>
+                  <stop offset="52%" class="logo-stop-2"/>
+                  <stop offset="100%" class="logo-stop-3"/>
+                </linearGradient>
+                <mask id="petitLogoCut">
+                  <rect width="32" height="32" fill="white"/>
+                  <path d="M2.5 22 Q14 13.5 29.5 9.5 Q16.5 17.5 2.5 22 Z" fill="black" stroke="black" stroke-width="2.6" stroke-linejoin="round"/>
+                </mask>
+              </defs>
+              <circle cx="16" cy="16" r="8.2" stroke="url(#petitLogoGrad)" stroke-width="3.5" fill="none" mask="url(#petitLogoCut)"/>
+              <path d="M2.5 22 Q14 13.5 29.5 9.5 Q16.5 17.5 2.5 22 Z" fill="url(#petitLogoGrad)"/>
+            </svg>
+          </div>
+          <span class="brand-name">Petit Sort</span>
+        </div>
+        <button class="icon-btn" id="btn-theme" type="button" title="Toggle theme" aria-label="Toggle theme"></button>
+      </div>
+
+      <nav class="side-nav" role="tablist" aria-label="Navigation">
+        <button class="nav-item active" data-tab="dashboard" role="tab" aria-selected="true">
+          <span class="nav-label">
+            <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h4l2 2.5h2L13 10h4"/><path d="M4.5 4.5h11l1.5 5.5v5.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V10l1.5-5.5Z"/></svg>
+            <span>Inbox</span>
+          </span>
+          <span class="nav-count" id="stat-queue">0</span>
+        </button>
+
+        <button class="nav-item" data-tab="activity" role="tab" aria-selected="false">
+          <span class="nav-label">
+            <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M10 6.5V10l2.5 1.5"/></svg>
+            <span>Activity</span>
+          </span>
+          <span class="nav-count" id="stat-activity">0</span>
+        </button>
+
+        <button class="nav-item" data-tab="storage" role="tab" aria-selected="false">
+          <span class="nav-label">
+            <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="5" rx="1.5"/><rect x="3" y="11" width="14" height="5" rx="1.5"/><circle cx="6.2" cy="6.5" r=".7" fill="currentColor"/><circle cx="6.2" cy="13.5" r=".7" fill="currentColor"/></svg>
+            <span>Storage</span>
+          </span>
+        </button>
+
+        <button class="nav-item" data-tab="settings" role="tab" aria-selected="false">
+          <span class="nav-label">
+            <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="2.6"/><path d="M10 3v1.6M10 15.4V17M3 10h1.6M15.4 10H17M5.1 5.1l1.1 1.1M13.8 13.8l1.1 1.1M14.9 5.1l-1.1 1.1M6.2 13.8l-1.1 1.1"/></svg>
+            <span>Settings</span>
+          </span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <label class="side-row" title="Watch ~/Downloads & ~/Desktop automatically">
+          <span class="side-meta">
+            <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5L4.5 11H10l-1 6.5L15.5 9H10l1-6.5Z"/></svg>
+            <span class="side-text">Auto-Sort</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" id="watcher-toggle" />
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <div class="side-row">
+          <span class="side-meta">
+            <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3l1.7 4.3L16 9l-4.3 1.7L10 15l-1.7-4.3L4 9l4.3-1.7Z"/></svg>
+            <span id="pill-ml" class="side-text">ML —</span>
+          </span>
+          <button class="ghost-btn" id="btn-train" type="button" title="Retrain ML from Kerjaan &amp; Kuliah">Retrain</button>
+        </div>
+
+        <div class="side-row">
+          <span class="side-meta">
+            <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14.5h8.2a3.3 3.3 0 0 0 .4-6.56A4.5 4.5 0 0 0 6 9.5a2.6 2.6 0 0 0 0 5Z"/></svg>
+            <span id="pill-drive" class="side-text">Drive —</span>
+          </span>
+          <button class="ghost-btn" id="btn-sync" type="button" title="Sync Kerjaan to Google Drive">Sync</button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <div id="banner" class="toast hidden" role="status" title="Click to dismiss"></div>
+
+      <main id="tab-dashboard" class="view active">
+        <header class="view-header">
+          <div class="header-left">
+            <h1>Inbox</h1>
+            <span class="mono-badge" id="queue-meta">0 ready</span>
+          </div>
+          <div class="header-actions">
+            <button class="btn ghost" id="btn-toggle-folder" type="button">
+              <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4H8l1.6 2H15.5A1.5 1.5 0 0 1 17 7.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9Z"/><path d="M10 9v4M8 11h4"/></svg>
+              <span>Folder</span>
+            </button>
+            <button class="btn ghost" id="btn-sel-high" type="button" title="Select high-confidence files">Smart</button>
+            <button class="btn ghost" id="btn-sel-all" type="button">All</button>
+            <button class="icon-btn" id="btn-refresh" type="button" title="Refresh queue" aria-label="Refresh queue">
+              <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 1 1-1.76-4.24"/><path d="M16 4v3.5h-3.5"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="folder-drawer hidden" id="new-folder-bar">
+          <span class="select-box">
+            <select id="new-folder-parent" aria-label="Parent folder">
+              <option value="kuliah">Kuliah /</option>
+              <option value="kerjaan">Kerjaan /</option>
+            </select>
+          </span>
+          <input type="text" id="new-folder-name" placeholder="Subfolder name…" />
+          <button class="btn primary" id="btn-create-folder" type="button">Create</button>
+          <button class="icon-btn" id="btn-close-folder" type="button" title="Cancel" aria-label="Cancel">
+            <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>
+          </button>
+        </div>
+
+        <div id="queue-wrap" class="list-container"></div>
+
+        <div id="selection-dock" class="selection-dock hidden" role="region" aria-label="Selection actions">
+          <span id="dock-count" class="dock-count">0 selected</span>
+          <button class="btn ghost sm" id="btn-sel-clear" type="button">Clear</button>
+          <button class="btn primary" id="btn-sort-selected" type="button">Sort 0 files</button>
+        </div>
+      </main>
+
+      <main id="tab-activity" class="view">
+        <header class="view-header">
+          <div class="header-left">
+            <h1>Activity</h1>
+          </div>
+          <div class="header-actions">
+            <button class="btn ghost" id="btn-undo-batch" type="button">Undo Last</button>
+          </div>
+        </header>
+        <div id="history-wrap" class="list-container"></div>
+      </main>
+
+      <main id="tab-storage" class="view">
+        <header class="view-header">
+          <div class="header-left">
+            <h1>Storage</h1>
+            <span class="mono-badge" id="disk-summary">—</span>
+          </div>
+          <div class="header-actions">
+            <button class="btn ghost" id="btn-storage-refresh" type="button">Rescan</button>
+          </div>
+        </header>
+
+        <section class="storage-strip">
+          <div class="seg-bar" id="disk-segments"></div>
+          <div id="folder-pills" class="folder-legend"></div>
+        </section>
+
+        <div class="storage-split" id="storage-split">
+          <section class="apps-pane">
+            <div class="pane-toolbar">
+              <div class="search-wrap">
+                <svg class="ico search-ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="9" cy="9" r="5"/><path d="M13 13l3.5 3.5"/></svg>
+                <input type="text" id="app-search" placeholder="Filter apps…" aria-label="Search apps" />
+              </div>
+              <div class="header-actions">
+                <span class="mono-badge" id="apps-count">0</span>
+                <span class="select-box">
+                  <select id="app-sort" aria-label="Sort apps">
+                    <option value="size">Size</option>
+                    <option value="name">Name</option>
+                  </select>
+                </span>
+              </div>
+            </div>
+            <div id="apps-wrap" class="list-container"></div>
+          </section>
+
+          <aside id="inspector-card" class="inspector-pane hidden" aria-label="App inspector">
+            <div class="insp-head">
+              <div class="insp-title-wrap">
+                <h2 id="insp-title">Inspect</h2>
+                <span class="muted mono-sm" id="insp-sub"></span>
+              </div>
+              <button class="icon-btn" id="btn-insp-close" type="button" title="Close" aria-label="Close inspector">
+                <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>
+              </button>
+            </div>
+            <div id="insp-warn" class="warn-strip hidden"></div>
+            <div id="insp-items" class="insp-list"></div>
+            <div class="insp-footer">
+              <span id="insp-reclaim" class="mono-sm bold">0 B</span>
+              <div class="header-actions">
+                <button class="btn danger" id="btn-trash-init" type="button">Move to Trash</button>
+                <button class="btn danger hidden" id="btn-trash-confirm" type="button">Confirm Trash</button>
+                <button class="btn ghost hidden" id="btn-trash-cancel" type="button">Cancel</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      <main id="tab-settings" class="view">
+        <form id="settings-form" class="settings-form">
+          <header class="view-header">
+            <div class="header-left">
+              <h1>Settings</h1>
+            </div>
+            <div class="header-actions">
+              <button type="submit" class="btn primary" id="btn-save">Save</button>
+            </div>
+          </header>
+
+          <div class="settings-body">
+            <section class="cfg-section">
+              <h2>Automation</h2>
+              <div class="cfg-row">
+                <span title="When OFF, automatic sorting never creates new Kuliah folders on its own">Auto-create Kuliah folders</span>
+                <label class="switch" aria-label="Auto-create Kuliah folders">
+                  <input type="checkbox" id="cfg-auto-mkdir" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="cfg-row stack">
+                <div class="cfg-row-head">
+                  <span>ML Confidence</span>
+                  <strong id="cfg-threshold-val" class="mono-sm">0.80</strong>
+                </div>
+                <input type="range" id="cfg-threshold" min="0.50" max="0.99" step="0.01" />
+              </div>
+              <div class="cfg-row">
+                <span title="Requires rclone setup via petitsort-ctl setup-drive">Auto-sync Drive</span>
+                <label class="switch" aria-label="Auto-sync Drive">
+                  <input type="checkbox" id="cfg-drive-enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <label class="field">
+                <span>Drive Remote</span>
+                <input type="text" id="cfg-remote" placeholder="gdrive:Kerjaan" />
+              </label>
+            </section>
+
+            <section class="cfg-section">
+              <h2>Download Guard</h2>
+              <div class="two-col">
+                <label class="field">
+                  <span>Debounce (s)</span>
+                  <input type="number" id="cfg-debounce" min="0.5" max="60" step="0.5" />
+                </label>
+                <label class="field">
+                  <span>Min Age (s)</span>
+                  <input type="number" id="cfg-min-age" min="0" max="3600" step="1" />
+                </label>
+                <label class="field">
+                  <span>Checks</span>
+                  <input type="number" id="cfg-checks" min="2" max="10" step="1" />
+                </label>
+                <label class="field">
+                  <span>Interval (s)</span>
+                  <input type="number" id="cfg-interval" min="0.2" max="10" step="0.1" />
+                </label>
+              </div>
+            </section>
+
+            <section class="cfg-section">
+              <h2>Folders</h2>
+              <div class="two-col">
+                <label class="field">
+                  <span>Kerjaan</span>
+                  <input type="text" id="cfg-kerjaan" />
+                </label>
+                <label class="field">
+                  <span>Kuliah</span>
+                  <input type="text" id="cfg-kuliah" />
+                </label>
+                <label class="field">
+                  <span>Screenshots</span>
+                  <input type="text" id="cfg-screenshots" />
+                </label>
+                <label class="field">
+                  <span>Installers</span>
+                  <input type="text" id="cfg-installers" />
+                </label>
+              </div>
+            </section>
+
+            <section class="cfg-section">
+              <h2>Keywords</h2>
+              <div class="two-col">
+                <label class="field">
+                  <span>Absensi</span>
+                  <input type="text" id="rule-absensi" />
+                </label>
+                <label class="field">
+                  <span>Kerjaan</span>
+                  <input type="text" id="rule-kerjaan" />
+                </label>
+                <label class="field">
+                  <span>AI Decl</span>
+                  <input type="text" id="rule-ai_declarations" />
+                </label>
+                <label class="field">
+                  <span>Forensic</span>
+                  <input type="text" id="rule-kuliah_forensic" />
+                </label>
+                <label class="field span-full">
+                  <span>Kuliah</span>
+                  <input type="text" id="rule-kuliah" />
+                </label>
+              </div>
+            </section>
+          </div>
+        </form>
+      </main>
+    </div>
+  </div>
+  <script src="/app.js?v=10"></script>
+</body>
+</html>

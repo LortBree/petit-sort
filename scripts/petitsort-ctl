@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/.." && pwd)"
+PYTHON="$PROJECT_DIR/.venv/bin/python"
+PLIST="$HOME/Library/LaunchAgents/com.bree.petitsort.plist"
+LABEL="com.bree.petitsort"
+UID_NUM="$(id -u)"
+PORT="${PETITSORT_PORT:-47821}"
+HEALTH_URL="http://127.0.0.1:${PORT}/api/health"
+LOG_DIR="$HOME/.local/share/petitsort"
+PID_FILE="$LOG_DIR/daemon.pid"
+
+usage() {
+  cat <<'EOF'
+Usage: petitsort-ctl <command> [args]
+Commands:
+  start [--launchd]  Start background watcher & dashboard server
+  stop               Stop background watcher & dashboard server
+  restart            Restart watcher & dashboard server
+  status             Check daemon health + 2-level ML + Drive status
+  run                Sweep ~/Downloads & ~/Desktop once
+  dry-run            Preview what run would move (no changes)
+  train              Retrain 2-level TF-IDF ML model from Kerjaan & Kuliah
+  undo [id]          Undo last batch (or specific tx id)
+  sync [--dry-run]   Copy Kerjaan folder to Google Drive via rclone
+  setup-drive        Interactive rclone OAuth setup for remote 'gdrive'
+  app                Open /Applications/Petit Sort.app
+EOF
+}
+
+is_healthy() {
+  curl -fsS --max-time 2 "$HEALTH_URL" >/dev/null 2>&1
+}
+
+stop_pid() {
+  if [[ -f "$PID_FILE" ]]; then
+    local pid
+    pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+      kill "$pid" 2>/dev/null || true
+      for _ in $(seq 1 20); do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.1
+      done
+      kill -9 "$pid" 2>/dev/null || true
+    fi
+    rm -f "$PID_FILE"
+  fi
+}
+
+cmd="${1:-status}"
+shift || true
+
+case "$cmd" in
+  start)
+    if [[ "${1:-}" == "--launchd" ]]; then
+      if [[ ! -f "$PLIST" ]]; then
+        "$PROJECT_DIR/scripts/install-launchd.sh" >/dev/null
+      fi
+      if ! launchctl print "gui/$UID_NUM/$LABEL" >/dev/null 2>&1; then
+        launchctl bootstrap "gui/$UID_NUM" "$PLIST"
+      else
+        launchctl kickstart -k "gui/$UID_NUM/$LABEL"
+      fi
+    else
+      if is_healthy; then
+        echo "Petit Sort daemon already running at http://127.0.0.1:${PORT}"
+        exit 0
+      fi
+      # Detach from current TCC-authorized session; launchd Python lacks ~/Documents TCC on Ventura.
+      if launchctl print "gui/$UID_NUM/$LABEL" >/dev/null 2>&1; then
+        launchctl bootout "gui/$UID_NUM/$LABEL" >/dev/null 2>&1 || true
+      fi
+      stop_pid
+      mkdir -p "$LOG_DIR"
+      nohup env PYTHONPATH="$PROJECT_DIR" PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin" \
+        "$PYTHON" -m petitsort serve >"$LOG_DIR/daemon.out.log" 2>"$LOG_DIR/daemon.err.log" </dev/null &
+      echo "$!" > "$PID_FILE"
+    fi
+    for _ in $(seq 1 75); do
+      if is_healthy; then
+        echo "Petit Sort daemon running at http://127.0.0.1:${PORT}"
+        exit 0
+      fi
+      sleep 0.2
+    done
+    echo "Daemon did not pass health check in time; check logs in ~/.local/share/petitsort/daemon.err.log" >&2
+    exit 1
+    ;;
+  stop)
+    if launchctl print "gui/$UID_NUM/$LABEL" >/dev/null 2>&1; then
+      launchctl bootout "gui/$UID_NUM/$LABEL" || true
+    fi
+    stop_pid
+    echo "Petit Sort daemon stopped."
+    ;;
+  restart)
+    "$0" stop
+    sleep 0.5
+    "$0" start
+    ;;
+  status)
+    if is_healthy; then
+      echo "Daemon: RUNNING (http://127.0.0.1:${PORT})"
+    else
+      echo "Daemon: STOPPED"
+    fi
+    PYTHONPATH="$PROJECT_DIR" "$PYTHON" -m petitsort status --json
+    ;;
+  run)
+    PYTHONPATH="$PROJECT_DIR" "$PYTHON" -m petitsort run --json "$@"
+    ;;
+  dry-run)
+    PYTHONPATH="$PROJECT_DIR" "$PYTHON" -m petitsort run --dry-run --json "$@"
+    ;;
+  train)
+    PYTHONPATH="$PROJECT_DIR" "$PYTHON" -m petitsort train "$@"
+    ;;
+  undo)
+    if [[ $# -gt 0 ]]; then
+      PYTHONPATH="$PROJECT_DIR" "$PYTHON" -m petitsort undo --id "$1"
+    else
+      PYTHONPATH="$PROJECT_DIR" "$PYTHON" -m petitsort undo
+    fi
+    ;;
+  sync)
+    PYTHONPATH="$PROJECT_DIR" "$PYTHON" -m petitsort sync "$@"
+    ;;
+  setup-drive)
+    RCLONE_BIN="$HOME/.local/bin/rclone"
+    if [[ ! -x "$RCLONE_BIN" ]]; then
+      echo "rclone not found at $RCLONE_BIN" >&2
+      exit 1
+    fi
+    echo "Opening browser for Google Drive OAuth (remote: gdrive)..."
+    exec "$RCLONE_BIN" config create gdrive drive
+    ;;
+  app)
+    open -a "/Applications/Petit Sort.app"
+    ;;
+  *)
+    usage
+    exit 1
+    ;;
+esac

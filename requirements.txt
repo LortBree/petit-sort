@@ -1,0 +1,7 @@
+scikit-learn>=1.5
+joblib>=1.4
+watchdog>=4.0
+pypdf>=4.0
+python-docx>=1.1
+openpyxl>=3.1
+pytest>=8.0
